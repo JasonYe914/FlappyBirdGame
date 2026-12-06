@@ -1,9 +1,15 @@
 import java.awt.*;
 import java.util.*;
 import javax.swing.*;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.URL;
+import javax.imageio.ImageIO;
 
 
 public class gamePanel extends JPanel implements Runnable {
+    private static final BufferedImage BACKGROUND = loadImage("background-day.png");
      int width = 800;
      int height = 600;
 
@@ -30,7 +36,7 @@ public class gamePanel extends JPanel implements Runnable {
     public void initPopulation(){
         birds.clear();
         pipes.clear();
-        Pipe firstPipe = new Pipe(800);
+        Pipe firstPipe = new Pipe(width);
         pipes.add(firstPipe);
         double gapY = firstPipe.gapY;
         for(int i = 0; i < 50; i++){
@@ -42,7 +48,8 @@ public class gamePanel extends JPanel implements Runnable {
     public void run() {
         long lastTime = System.nanoTime();
         while (true) {
-            updateGame();
+            // Updating on the Swing thread keeps paintComponent from iterating lists while they change.
+            SwingUtilities.invokeLater(this::updateGame);
             repaint();
             try { Thread.sleep(32); } catch (Exception e) {}
         }
@@ -53,7 +60,7 @@ public class gamePanel extends JPanel implements Runnable {
         for(Bird b : birds){
             if(b.isAlive){
                 b.update(nextPipe);
-                if(b.collidesWith(nextPipe) || b.y > 600 || b.y < 0){
+                if(b.collidesWith(nextPipe) || b.y + Bird.HEIGHT > height || b.y < 0){
                     b.isAlive = false;
                 }
             }
@@ -78,8 +85,8 @@ public class gamePanel extends JPanel implements Runnable {
         }
 
         // Add new pipes at intervals
-        if (pipes.get(pipes.size() - 1).x < 400) {
-            pipes.add(new Pipe(800)); // or randomized gapY
+        if (pipes.get(pipes.size() - 1).x < width / 2) {
+            pipes.add(new Pipe(width));
         }
     }
 
@@ -100,7 +107,7 @@ public class gamePanel extends JPanel implements Runnable {
         score++;
         birds.sort(Comparator.comparingInt(b -> -b.fitness));
         ArrayList<Bird> nextGen = new ArrayList<>();
-        Pipe nextPipe = new  Pipe(800);
+        Pipe nextPipe = new Pipe(width);
 
         for(int i = 0; i < 10; i++){
             Bird parent = birds.get(i);
@@ -126,17 +133,33 @@ public class gamePanel extends JPanel implements Runnable {
         return g;
     }
 
+    private void drawBackground(Graphics g) {
+        int tileWidth = (int) Math.ceil(BACKGROUND.getWidth() * (double) height / BACKGROUND.getHeight());
+        for (int tileX = 0; tileX < width; tileX += tileWidth) {
+            g.drawImage(BACKGROUND, tileX, 0, tileWidth, height, null);
+        }
+    }
+
     public void paintComponent(Graphics g) {
         super.paintComponent(g);
-        for (Pipe p : pipes) p.draw(g);
+        drawBackground(g);
+        for (Pipe p : pipes) p.draw(g, height);
         for (Bird b : birds) b.draw(g);
 
-        g.setColor(Color.BLACK);
+        g.setColor(Color.WHITE);
         g.drawString("Generation: " + generation, 10, 20);
         g.drawString("Score: " + score, 10, 30);
     }
 
-
-
-
+    static BufferedImage loadImage(String fileName) {
+        URL imageUrl = gamePanel.class.getResource("/" + fileName);
+        if (imageUrl == null) {
+            throw new IllegalStateException(fileName + " is not on the classpath; copy images/*.png into the compiled output folder");
+        }
+        try {
+            return ImageIO.read(imageUrl);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not read " + fileName, e);
+        }
+    }
 }
