@@ -1,6 +1,16 @@
 import java.awt.*;
+import java.awt.image.BufferedImage;
 
 public class Bird {
+    public static final int WIDTH = 34;
+    public static final int HEIGHT = 24;
+    private static final int TICKS_PER_WING_FRAME = 3;
+    private static final BufferedImage[] WING_FRAMES = {
+            gamePanel.loadImage("bluebird-upflap.png"),
+            gamePanel.loadImage("bluebird-midflap.png"),
+            gamePanel.loadImage("bluebird-downflap.png")
+    };
+
     int y, velocity;
     Genome genome;
     boolean isAlive;
@@ -8,7 +18,7 @@ public class Bird {
     public final int x = 200;
 
     public Bird(Genome genome, int startY) {
-        this.y = startY; // ✅ spawn at the pipe gap
+        this.y = startY; 
         this.velocity = 0;
         this.isAlive = true;
         this.genome = genome;
@@ -37,18 +47,15 @@ public class Bird {
 
     public void draw(Graphics g){
         Graphics2D g2d = (Graphics2D) g.create();
-
-        // Set different opacity based on alive status
-        float alpha = isAlive ? 0.6f : 0.1f; // 60% for alive, 10% for dead
+        float alpha = isAlive ? 0.6f : 0.1f;
         g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
-
-        // Set color (optional: color-code best bird separately)
-        g2d.setColor(Color.BLACK);
-
-        // Draw bird
-        g2d.fillOval(x, (int) y, 20, 20);
-
+        g2d.drawImage(currentWingFrame(), x, y, WIDTH, HEIGHT, null);
         g2d.dispose();
+    }
+
+    private BufferedImage currentWingFrame() {
+        int frameIndex = (fitness / TICKS_PER_WING_FRAME) % WING_FRAMES.length;
+        return WING_FRAMES[frameIndex];
     }
 
     public boolean collidesWith(Pipe pipe) {
