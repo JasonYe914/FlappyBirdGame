@@ -1,5 +1,6 @@
 import java.awt.*;
 import java.awt.image.BufferedImage;
+import java.util.Random;
 
 public class Pipe {
     private static final BufferedImage UPPER_PIPE = gamePanel.loadImage("pipeDown.png");
@@ -10,9 +11,13 @@ public class Pipe {
 
     public int x, width = 52, gapY, gapHeight = 150;
 
-    public Pipe(int startX) {
+    public Pipe(int startX, Random random) {
         this.x = startX;
-        this.gapY = 100 + (int)(Math.random() * 300);
+        this.gapY = 100 + (random.nextInt(300));
+    }
+
+    public double gapCenterY(){
+        return gapY + gapHeight / 2.0; 
     }
 
     public void update() {
